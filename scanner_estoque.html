@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Contagem de Estoque — Construinter</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --steel-900:#14181d;
+    --steel-800:#1c2128;
+    --steel-700:#262d36;
+    --steel-600:#3a434f;
+    --steel-500:#5b6672;
+    --steel-300:#9aa4b0;
+    --steel-100:#e7ebee;
+    --safety:#ff6a13;
+    --safety-dim:#c65510;
+    --ok:#3ecf6e;
+    --warn:#ff4d4d;
+    --mono: 'SF Mono', 'Consolas', 'Roboto Mono', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--steel-900);
+    color:var(--steel-100);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .topbar{
+    background:var(--steel-800);
+    border-bottom:3px solid var(--safety);
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky;
+    top:0;
+    z-index:20;
+  }
+  .brand{
+    display:flex;
+    flex-direction:column;
+    line-height:1.15;
+  }
+  .brand .tag{
+    font-size:10px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--safety);
+    font-weight:700;
+  }
+  .brand .title{
+    font-size:17px;
+    font-weight:800;
+    color:var(--steel-100);
+  }
+  .badge{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--steel-300);
+    background:var(--steel-700);
+    padding:5px 9px;
+    border-radius:6px;
+    border:1px solid var(--steel-600);
+  }
+
+  .container{
+    max-width:520px;
+    margin:0 auto;
+    padding:16px;
+  }
+
+  .config{
+    background:var(--steel-800);
+    border:1px solid var(--steel-600);
+    border-radius:12px;
+    padding:14px;
+    margin-bottom:16px;
+  }
+  .config summary{
+    cursor:pointer;
+    font-size:13px;
+    font-weight:700;
+    color:var(--steel-300);
+    letter-spacing:.02em;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .config[open] summary{margin-bottom:12px;}
+  label{
+    display:block;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--steel-500);
+    margin:10px 0 5px;
+    font-weight:700;
+  }
+  input[type=text], input[type=number]{
+    width:100%;
+    background:var(--steel-900);
+    border:1.5px solid var(--steel-600);
+    color:var(--steel-100);
+    padding:11px 12px;
+    border-radius:8px;
+    font-size:15px;
+    font-family:var(--mono);
+    outline:none;
+  }
+  input[type=text]:focus, input[type=number]:focus{border-color:var(--safety);}
+
+  .scan-card{
+    background:var(--steel-800);
+    border:1px solid var(--steel-600);
+    border-radius:16px;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  #reader{
+    width:100%;
+    background:#000;
+    min-height:260px;
+    position:relative;
+  }
+  #reader video{ object-fit:cover; }
+  .scan-frame-hint{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .scan-toolbar{
+    padding:12px 14px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:space-between;
+    border-top:1px solid var(--steel-700);
+  }
+  .status-dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--steel-500);
+    box-shadow:0 0 0 3px rgba(255,255,255,0.03);
+  }
+  .status-dot.live{background:var(--ok); animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(62,207,110,.5);}70%{box-shadow:0 0 0 8px rgba(62,207,110,0);}100%{box-shadow:0 0 0 0 rgba(62,207,110,0);}}
+  .status-text{font-size:12px;color:var(--steel-300);font-family:var(--mono);}
+
+  button{
+    font-family:var(--sans);
+    font-weight:700;
+    border:none;
+    cursor:pointer;
+    border-radius:9px;
+    transition:transform .08s ease, background .15s ease;
+  }
+  button:active{transform:scale(0.97);}
+  .btn-primary{
+    background:var(--safety);
+    color:#1a0d00;
+    padding:12px 18px;
+    font-size:14px;
+  }
+  .btn-primary:hover{background:#ff7c2e;}
+  .btn-ghost{
+    background:var(--steel-700);
+    color:var(--steel-100);
+    padding:12px 16px;
+    font-size:13px;
+    border:1px solid var(--steel-600);
+  }
+
+  .entry-panel{
+    background:var(--steel-800);
+    border:2px solid var(--safety);
+    border-radius:16px;
+    padding:18px;
+    margin-bottom:16px;
+    display:none;
+  }
+  .entry-panel.show{display:block;}
+  .entry-code{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--steel-300);
+    margin-bottom:2px;
+  }
+  .entry-desc{
+    font-size:17px;
+    font-weight:800;
+    margin-bottom:14px;
+    line-height:1.3;
+  }
+  .qty-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .qty-btn{
+    width:48px;height:48px;
+    font-size:22px;
+    background:var(--steel-700);
+    color:var(--steel-100);
+    border-radius:10px;
+    border:1px solid var(--steel-600);
+    flex-shrink:0;
+  }
+  .qty-input{
+    text-align:center;
+    font-size:22px;
+    font-weight:800;
+    padding:10px;
+  }
+  .entry-actions{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+  }
+  .entry-actions button{flex:1;padding:14px;font-size:15px;}
+
+  .log-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin:22px 0 10px;
+  }
+  .log-header h2{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--steel-500);
+    margin:0;
+    font-weight:800;
+  }
+  .log-count{font-family:var(--mono);font-size:12px;color:var(--steel-500);}
+
+  .log-item{
+    background:var(--steel-800);
+    border:1px solid var(--steel-700);
+    border-left:4px solid var(--steel-600);
+    border-radius:10px;
+    padding:11px 13px;
+    margin-bottom:8px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    animation:slideIn .25s ease;
+  }
+  @keyframes slideIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  .log-item.ok{border-left-color:var(--ok);}
+  .log-item.warn{border-left-color:var(--warn);}
+  .log-item.err{border-left-color:var(--steel-500);}
+  .log-left{min-width:0;}
+  .log-desc{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .log-meta{font-family:var(--mono);font-size:11px;color:var(--steel-500);margin-top:2px;}
+  .log-diff{
+    font-family:var(--mono);
+    font-weight:800;
+    font-size:14px;
+    padding:4px 9px;
+    border-radius:6px;
+    flex-shrink:0;
+    white-space:nowrap;
+  }
+  .log-diff.zero{background:rgba(62,207,110,.14); color:var(--ok);}
+  .log-diff.diff{background:rgba(255,77,77,.14); color:var(--warn);}
+  .log-diff.err{background:rgba(154,164,176,.14); color:var(--steel-300);}
+
+  .empty{
+    text-align:center;
+    color:var(--steel-500);
+    font-size:13px;
+    padding:24px 10px;
+    border:1.5px dashed var(--steel-600);
+    border-radius:12px;
+  }
+
+  .toast{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--steel-700);
+    border:1px solid var(--steel-600);
+    padding:11px 18px;
+    border-radius:10px;
+    font-size:13px;
+    max-width:90%;
+    text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+    z-index:50;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="tag">Construinter</span>
+    <span class="title">Contagem de Estoque</span>
+  </div>
+  <div class="badge" id="totalBadge">0 lidos</div>
+</div>
+
+<div class="container">
+
+  <details class="config" id="configBox">
+    <summary>⚙ Configuração da conexão (toque para abrir)</summary>
+    <label for="webhookUrl">URL do Webhook n8n (Production URL)</label>
+    <input type="text" id="webhookUrl" placeholder="https://SEU-N8N.app.n8n.cloud/webhook/contagem-estoque">
+    <label for="responsavel">Seu nome (responsável pela contagem)</label>
+    <input type="text" id="responsavel" placeholder="Ex: Savio">
+  </details>
+
+  <div class="scan-card">
+    <div id="reader"></div>
+    <div class="scan-toolbar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Câmera parada</span>
+      </div>
+      <button class="btn-primary" id="toggleBtn">Iniciar câmera</button>
+    </div>
+  </div>
+
+  <div class="entry-panel" id="entryPanel">
+    <div class="entry-code" id="entryCode">—</div>
+    <div class="entry-desc" id="entryDesc">Buscando produto…</div>
+    <label style="margin-top:0;">Quantidade contada</label>
+    <div class="qty-row">
+      <button class="qty-btn" id="qtyMinus">−</button>
+      <input type="number" class="entry-input qty-input" id="qtyInput" value="1" min="0" inputmode="numeric">
+      <button class="qty-btn" id="qtyPlus">+</button>
+    </div>
+    <div class="entry-actions">
+      <button class="btn-ghost" id="cancelBtn">Cancelar</button>
+      <button class="btn-primary" id="confirmBtn">Confirmar contagem</button>
+    </div>
+  </div>
+
+  <div class="log-header">
+    <h2>Últimas leituras</h2>
+    <span class="log-count" id="logCount">0 registradas</span>
+  </div>
+  <div id="logList">
+    <div class="empty">Nenhuma leitura ainda. Aponte a câmera para um código de barras.</div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let html5QrCode = null;
+let scanning = false;
+let pendingCode = null;
+let readings = [];
+
+const readerEl = document.getElementById('reader');
+const toggleBtn = document.getElementById('toggleBtn');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const entryPanel = document.getElementById('entryPanel');
+const entryCode = document.getElementById('entryCode');
+const entryDesc = document.getElementById('entryDesc');
+const qtyInput = document.getElementById('qtyInput');
+const logList = document.getElementById('logList');
+const logCount = document.getElementById('logCount');
+const totalBadge = document.getElementById('totalBadge');
+const toast = document.getElementById('toast');
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 2600);
+}
+
+function getWebhookUrl(){
+  return document.getElementById('webhookUrl').value.trim();
+}
+function getResponsavel(){
+  return document.getElementById('responsavel').value.trim() || 'Não informado';
+}
+
+async function startScanner(){
+  if(!getWebhookUrl()){
+    document.getElementById('configBox').open = true;
+    showToast('Cole a URL do webhook do n8n antes de escanear.');
+    return;
+  }
+  html5QrCode = new Html5Qrcode("reader");
+  const config = { fps: 12, qrbox: { width: 260, height: 140 }, aspectRatio: 1.4 };
+  try{
+    await html5QrCode.start(
+      { facingMode: "environment" },
+      config,
+      onScanSuccess,
+      () => {}
+    );
+    scanning = true;
+    statusDot.classList.add('live');
+    statusText.textContent = 'Câmera ativa — aponte para o código';
+    toggleBtn.textContent = 'Parar câmera';
+  }catch(err){
+    showToast('Não foi possível acessar a câmera: ' + err);
+  }
+}
+
+async function stopScanner(){
+  if(html5QrCode && scanning){
+    await html5QrCode.stop();
+    html5QrCode.clear();
+  }
+  scanning = false;
+  statusDot.classList.remove('live');
+  statusText.textContent = 'Câmera parada';
+  toggleBtn.textContent = 'Iniciar câmera';
+}
+
+toggleBtn.addEventListener('click', () => {
+  scanning ? stopScanner() : startScanner();
+});
+
+function onScanSuccess(decodedText){
+  if(pendingCode) return; // já tem uma leitura aguardando confirmação
+  pendingCode = decodedText;
+  stopScanner();
+  openEntryPanel(decodedText);
+}
+
+function openEntryPanel(code){
+  entryCode.textContent = code;
+  entryDesc.textContent = 'Pronto para registrar';
+  qtyInput.value = 1;
+  entryPanel.classList.add('show');
+  qtyInput.focus();
+}
+
+document.getElementById('cancelBtn').addEventListener('click', () => {
+  pendingCode = null;
+  entryPanel.classList.remove('show');
+  startScanner();
+});
+
+document.getElementById('qtyMinus').addEventListener('click', () => {
+  const v = Math.max(0, (parseInt(qtyInput.value)||0) - 1);
+  qtyInput.value = v;
+});
+document.getElementById('qtyPlus').addEventListener('click', () => {
+  qtyInput.value = (parseInt(qtyInput.value)||0) + 1;
+});
+
+document.getElementById('confirmBtn').addEventListener('click', async () => {
+  const code = pendingCode;
+  const qty = parseInt(qtyInput.value) || 0;
+  if(!code) return;
+
+  entryPanel.classList.remove('show');
+  pendingCode = null;
+
+  const tempEntry = addLogEntry({ codigo: code, quantidade: qty, loading: true });
+
+  try{
+    const resp = await fetch(getWebhookUrl(), {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        codigo: code,
+        quantidade: qty,
+        responsavel: getResponsavel(),
+        timestamp: new Date().toISOString()
+      })
+    });
+    const data = await resp.json();
+    updateLogEntry(tempEntry, data, code, qty);
+  }catch(err){
+    updateLogEntry(tempEntry, {ok:false, message:'Falha de conexão com o n8n'}, code, qty);
+  }
+
+  startScanner();
+});
+
+function addLogEntry({codigo, quantidade}){
+  if(logList.querySelector('.empty')) logList.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'log-item';
+  div.innerHTML = `
+    <div class="log-left">
+      <div class="log-desc">Consultando…</div>
+      <div class="log-meta">${codigo} · qtd ${quantidade}</div>
+    </div>
+    <div class="log-diff">…</div>
+  `;
+  logList.prepend(div);
+  readings.unshift({codigo, quantidade});
+  updateCounters();
+  return div;
+}
+
+function updateLogEntry(div, data, codigo, qty){
+  const desc = div.querySelector('.log-desc');
+  const meta = div.querySelector('.log-meta');
+  const diffEl = div.querySelector('.log-diff');
+
+  if(data && data.ok){
+    desc.textContent = data.descricao || codigo;
+    meta.textContent = `${codigo} · sistema ${data.estoque_sistema} · contado ${qty}`;
+    const diff = data.diferenca;
+    if(diff === 0){
+      div.classList.add('ok');
+      diffEl.textContent = 'OK';
+      diffEl.classList.add('zero');
+    } else {
+      div.classList.add('warn');
+      diffEl.textContent = (diff > 0 ? '+' : '') + diff;
+      diffEl.classList.add('diff');
+    }
+  } else {
+    div.classList.add('err');
+    desc.textContent = 'Código não encontrado';
+    meta.textContent = `${codigo} · verifique o cadastro`;
+    diffEl.textContent = '?';
+    diffEl.classList.add('err');
+    showToast((data && data.message) || 'Erro ao registrar leitura');
+  }
+}
+
+function updateCounters(){
+  totalBadge.textContent = readings.length + (readings.length===1 ? ' lido' : ' lidos');
+  logCount.textContent = readings.length + (readings.length===1 ? ' registrada' : ' registradas');
+}
+</script>
+</body>
+</html>

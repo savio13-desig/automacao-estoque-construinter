@@ -1,0 +1,449 @@
+{
+  "name": "Contagem de Estoque - Construinter",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contagem-estoque",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c7c2888c-4ff8-4ac5-a76b-2a7ba9b2205b",
+      "name": "Webhook Contagem",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -944,
+        144
+      ],
+      "webhookId": "contagem-estoque"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "codigo",
+              "type": "string",
+              "value": "={{ $json.body.codigo }}"
+            },
+            {
+              "id": "a2",
+              "name": "quantidade",
+              "type": "number",
+              "value": "={{ Number($json.body.quantidade) }}"
+            },
+            {
+              "id": "a3",
+              "name": "responsavel",
+              "type": "string",
+              "value": "={{ $json.body.responsavel }}"
+            },
+            {
+              "id": "a4",
+              "name": "timestamp",
+              "type": "string",
+              "value": "={{ $json.body.timestamp }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5a33920e-d5c1-430d-a31f-d76c24d7343f",
+      "name": "Extrair Dados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -720,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "SEU_ID_DE_PLANILHA_AQUI",
+          "mode": "list",
+          "cachedResultName": "Estoque_Exemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/SEU_ID_DE_PLANILHA_AQUI/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1619300458,
+          "mode": "list",
+          "cachedResultName": "Produtos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oLXWpytwK53yH7yGzc_tkeG0vqxWFkfZM-dhknGF7Lo/edit#gid=1619300458"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Codigo_Barras",
+              "lookupValue": "={{ $json.codigo }}"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "id": "3a993418-e983-4367-ab20-00c202df30a2",
+      "name": "Buscar Produto",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -480,
+        144
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SUA_CREDENCIAL_AQUI",
+          "name": "Google Sheets (exemplo)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond1",
+              "leftValue": "={{ $json.Descricao }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0d7be0ce-2cad-453b-ae2a-0378c50c3c83",
+      "name": "Produto Encontrado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "Data_Hora",
+              "type": "string",
+              "value": "={{ $('Extrair Dados').item.json.timestamp }}"
+            },
+            {
+              "id": "b2",
+              "name": "Codigo_Barras",
+              "type": "string",
+              "value": "={{ $('Extrair Dados').item.json.codigo }}"
+            },
+            {
+              "id": "b3",
+              "name": "Descricao",
+              "type": "string",
+              "value": "={{ $json.Descricao }}"
+            },
+            {
+              "id": "b4",
+              "name": "UN",
+              "type": "string",
+              "value": "={{ $json.UN }}"
+            },
+            {
+              "id": "b5",
+              "name": "Estoque_Sistema",
+              "type": "number",
+              "value": "={{ Number($json.Estoque_Sistema) }}"
+            },
+            {
+              "id": "b6",
+              "name": "Quantidade_Contada",
+              "type": "number",
+              "value": "={{ $('Extrair Dados').item.json.quantidade }}"
+            },
+            {
+              "id": "b7",
+              "name": "Diferenca",
+              "type": "number",
+              "value": "={{ $('Extrair Dados').item.json.quantidade - Number($json.Estoque_Sistema) }}"
+            },
+            {
+              "id": "b8",
+              "name": "Responsavel",
+              "type": "string",
+              "value": "={{ $('Extrair Dados').item.json.responsavel }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "03d8bc6f-c71f-4f88-9815-053d436e5102",
+      "name": "Calcular Diferença",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "SEU_ID_DE_PLANILHA_AQUI",
+          "mode": "list",
+          "cachedResultName": "Estoque_Exemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/SEU_ID_DE_PLANILHA_AQUI/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1161788156,
+          "mode": "list",
+          "cachedResultName": "Contagem",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oLXWpytwK53yH7yGzc_tkeG0vqxWFkfZM-dhknGF7Lo/edit#gid=1161788156"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Data_Hora": "={{ $json.Data_Hora }}",
+            "Codigo_Barras": "={{ $json.Codigo_Barras }}",
+            "Descricao": "={{ $json.Descricao }}",
+            "UN": "={{ $json.UN }}",
+            "Estoque_Sistema": "={{ $json.Estoque_Sistema }}",
+            "Quantidade_Contada": "={{ $json.Quantidade_Contada }}",
+            "Diferenca": "={{ $json.Diferenca }}",
+            "Responsavel": "={{ $json.Responsavel }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Data_Hora",
+              "displayName": "Data_Hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Codigo_Barras",
+              "displayName": "Codigo_Barras",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Descricao",
+              "displayName": "Descricao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "UN",
+              "displayName": "UN",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estoque_Sistema",
+              "displayName": "Estoque_Sistema",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quantidade_Contada",
+              "displayName": "Quantidade_Contada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Diferenca",
+              "displayName": "Diferenca",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Responsavel",
+              "displayName": "Responsavel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "918fd4b5-53df-446d-9204-b8e4a49c33a1",
+      "name": "Adicionar Contagem",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SUA_CREDENCIAL_AQUI",
+          "name": "Google Sheets (exemplo)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, descricao: $json.Descricao, un: $json.UN, estoque_sistema: $json.Estoque_Sistema, quantidade_contada: $json.Quantidade_Contada, diferenca: $json.Diferenca } }}",
+        "options": {}
+      },
+      "id": "9b087932-2de7-424c-b526-5b13fb49379f",
+      "name": "Responder Sucesso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, message: \"Código não encontrado na base de produtos\", codigo: $('Extrair Dados').item.json.codigo } }}",
+        "options": {}
+      },
+      "id": "eeccdb1f-b9cb-4375-a27a-494faf6b9155",
+      "name": "Responder Não Encontrado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        288
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Contagem": {
+      "main": [
+        [
+          {
+            "node": "Extrair Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair Dados": {
+      "main": [
+        [
+          {
+            "node": "Buscar Produto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Produto": {
+      "main": [
+        [
+          {
+            "node": "Produto Encontrado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Produto Encontrado?": {
+      "main": [
+        [
+          {
+            "node": "Calcular Diferença",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Não Encontrado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular Diferença": {
+      "main": [
+        [
+          {
+            "node": "Adicionar Contagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adicionar Contagem": {
+      "main": [
+        [
+          {
+            "node": "Responder Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a29674af-bff5-422e-8b1d-9c3ace87dbe5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "exemplo-instance-id"
+  },
+  "nodeGroups": [],
+  "id": "exemplo-id",
+  "tags": []
+}
